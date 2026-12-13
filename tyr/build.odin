@@ -9,9 +9,9 @@ Build_Artifact :: struct {
 	path: string,
 }
 
-build :: proc(config: Build_Config) -> Build_Artifact {
+build :: proc(config: Build_Config, show_commands := false) -> Build_Artifact {
 	options := make([dynamic]string, context.temp_allocator)
-	append(&options, "odin", "build", config.root)
+	append(&options, "odin", "build", config.root if config.root != "" else config.name)
 	append(&options, strings.concatenate({"-out:", config.out_dir, config.name}))
 	append(&options, "-collection:deps=.tyr/deps")
 
@@ -99,7 +99,7 @@ build :: proc(config: Build_Config) -> Build_Artifact {
 		append(&options, strings.concatenate({"-collection:", k, "=", v}))
 	}
 
-	append(&options, ..config.extra_flags)
+	if show_commands do fmt.println(strings.join(options[:], " ", context.temp_allocator))
 
 	desc := os.Process_Desc {
 		command = options[:],
