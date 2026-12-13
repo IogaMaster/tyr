@@ -74,8 +74,155 @@ has_exe :: proc(name: string) -> bool {
 	return false
 }
 
+
+exec :: proc(cmd: ..string, dir := "", fail_on_error := true) -> bool {
+	if len(cmd) == 0 do return false
+
+	if !has_exe(cmd[0]) {
+		if fail_on_error {
+			abort("Executable not found in PATH: '%s'", cmd[0])
+		}
+		return false
+	}
+
+	p, err := os.process_start(
+		{working_dir = dir, command = cmd, stdout = os.stdout, stderr = os.stderr},
+	)
+	if err != nil {
+		if fail_on_error {
+			abort(
+				"Command failed: %s\n%s",
+				strings.join(cmd, " ", context.temp_allocator),
+				os.error_string(err),
+			)
+		}
+		return false
+	}
+	defer _ = os.process_terminate(p)
+
+	state, wait_err := os.process_wait(p)
+	if wait_err != nil || !state.success {
+		if fail_on_error {
+			abort(
+				"Command failed: %s (exit %d)",
+				strings.join(cmd, " ", context.temp_allocator),
+				state.exit_code,
+			)
+		}
+		return false
+	}
+
+	return true
+}
+
 abort :: proc(format: string, args: ..any) -> ! {
 	msg := fmt.tprintf(format, ..args)
 	fmt.eprintfln("\x1b[31m%s\x1b[0m", msg)
 	os.exit(1)
+}
+
+copy :: proc(
+	cfg: Build_Config,
+	src: string,
+	subpath := "",
+	exclude: []string = nil,
+	fail_on_error := true,
+) -> bool {
+	if !os.exists(src) {
+		if fail_on_error do abort("Copy failed: source does not exist '%s'", src)
+		fmt.eprintfln("Copy failed: source does not exist '%s'", src)
+		return false
+	}
+
+	abs_src, _ := os.get_absolute_path(src, context.temp_allocator)
+	dst_root, _ := os.join_path({cfg.out_dir, subpath}, context.temp_allocator)
+	walker := os.walker_create(abs_src)
+	defer os.walker_destroy(&walker)
+
+	for info in os.walker_walk(&walker) {
+		if info.type == .Directory || is_excluded(info.fullpath, exclude) do continue
+
+		rel, rel_err := os.get_relative_path(abs_src, info.fullpath, context.temp_allocator)
+		if rel_err != nil || rel == "" {
+			if fail_on_error do abort("Failed to get relative path for '%s' from '%s'", info.fullpath, abs_src)
+			return false
+		}
+
+		dest, _ := os.join_path({dst_root, rel}, context.temp_allocator)
+		dest_dir := filepath.dir(dest)
+
+		if err := os.make_directory_all(dest_dir); err != nil && err != .Exist {
+			if fail_on_error do abort("Failed to create directory '%s': %s", dest_dir, os.error_string(err))
+			fmt.eprintfln("Failed to create directory '%s': %s", dest_dir, os.error_string(err))
+			return false
+		}
+
+		if err := os.copy_file(dest, info.fullpath); err != nil {
+			if fail_on_error do abort("Failed to copy '%s' -> '%s': %s", info.fullpath, dest, os.error_string(err))
+			fmt.eprintfln(
+				"Failed to copy '%s' -> '%s': %s",
+				info.fullpath,
+				dest,
+				os.error_string(err),
+			)
+			return false
+		}
+	}
+
+	return true
+}
+
+transform :: proc(
+	cfg: Build_Config,
+	src, subpath, in_ext: string,
+	fn: proc(src, out_stem: string) -> bool,
+	fail_on_error := true,
+) -> bool {
+	if !os.exists(src) {
+		if fail_on_error do abort("Transform failed: source does not exist '%s'", src)
+		fmt.eprintfln("Transform failed: source does not exist '%s'", src)
+		return false
+	}
+
+	abs_src, _ := os.get_absolute_path(src, context.temp_allocator)
+	dst_root, _ := os.join_path({cfg.out_dir, subpath}, context.temp_allocator)
+	walker := os.walker_create(abs_src)
+	defer os.walker_destroy(&walker)
+
+	ok := true
+	for info in os.walker_walk(&walker) {
+		if info.type == .Directory || filepath.ext(info.name) != in_ext do continue
+
+		rel, rel_err := os.get_relative_path(abs_src, info.fullpath, context.temp_allocator)
+		if rel_err != nil || rel == "" {
+			if fail_on_error do abort("Failed to get relative path for '%s' from '%s'", info.fullpath, abs_src)
+			return false
+		}
+
+		out_stem, _ := os.join_path(
+			{dst_root, strings.trim_suffix(rel, in_ext)},
+			context.temp_allocator,
+		)
+		out_dir := filepath.dir(out_stem)
+
+		if err := os.make_directory_all(out_dir); err != nil && err != .Exist {
+			if fail_on_error do abort("Failed to create directory '%s': %s", out_dir, os.error_string(err))
+			fmt.eprintfln("Failed to create directory '%s': %s", out_dir, os.error_string(err))
+			return false
+		}
+
+		if !fn(info.fullpath, out_stem) {
+			if fail_on_error do abort("Transform failed on '%s'", info.fullpath)
+			fmt.eprintfln("Transform failed on '%s'", info.fullpath)
+			ok = false
+		}
+	}
+
+	return ok
+}
+
+@(private)
+is_excluded :: proc(path: string, exclude: []string) -> bool {
+	for ex in exclude do if strings.contains(path, ex) do return true
+	return false
 }
