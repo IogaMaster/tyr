@@ -9,11 +9,15 @@ Build_Artifact :: struct {
 	path: string,
 }
 
-build :: proc(config: Build_Config, show_commands := false) -> Build_Artifact {
+build :: proc(config: Build_Config, sync_ols := true, show_commands := false) -> Build_Artifact {
 	options := make([dynamic]string, context.temp_allocator)
 	append(&options, "odin", "build", config.root if config.root != "" else config.name)
 	append(&options, strings.concatenate({"-out:", config.out_dir, config.name}))
 	append(&options, "-collection:deps=.tyr/deps")
+
+	if sync_ols {
+		_sync_ols(config.collections)
+	}
 
 	if config.debug do append(&options, "-debug")
 
