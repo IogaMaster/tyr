@@ -3,6 +3,8 @@ package tyr
 import "core:fmt"
 import "core:os"
 import "core:path/filepath"
+import "core:reflect"
+import "core:strings"
 
 git_clone :: proc(url: string, copy_to: string, submodules := false) {
 	if os.exists(copy_to) {
@@ -51,4 +53,29 @@ ensure_directory_exists :: proc(path: string) {
 			fmt.eprintln("Failed to create folder:", err)
 		}
 	}
+}
+
+enum_string :: proc(e: any) -> string {
+	str := reflect.enum_string(e)
+	str = strings.to_lower(str)
+	return str
+}
+
+
+has_exe :: proc(name: string) -> bool {
+	ta := context.temp_allocator
+	exe := strings.concatenate({name, ".exe"}, ta) when ODIN_OS == .Windows else name
+	if os.is_file(exe) do return true
+
+	dirs, _ := os.split_path_list(os.get_env("PATH", ta), ta)
+	for dir in dirs {
+		if path, _ := os.join_path({dir, exe}, ta); os.is_file(path) do return true
+	}
+	return false
+}
+
+abort :: proc(format: string, args: ..any) -> ! {
+	msg := fmt.tprintf(format, ..args)
+	fmt.eprintfln("\x1b[31m%s\x1b[0m", msg)
+	os.exit(1)
 }

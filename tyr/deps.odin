@@ -31,11 +31,14 @@ resolve :: proc(deps: []Dependency) {
 	deps := deps
 	pin_deps(&deps)
 	for dep in deps {
+		// Pull
 		cache_dep_path, _ := filepath.join({".tyr/cache/remote/", dep.name})
 		if !os.exists(cache_dep_path) {
+			fmt.printfln("[tyr] Fetching dep {}...", dep.name)
 			git_clone(dep.url, cache_dep_path)
 		}
 
+		// Symlink to deps
 		cache_dep_path_subdir, _ := filepath.join({cache_dep_path, dep.subdir})
 		cache_dep_path_subdir_abs, _ := filepath.abs(cache_dep_path_subdir)
 		dep_path, _ := filepath.join({".tyr/deps/", dep.name})
@@ -80,4 +83,5 @@ pin_deps :: proc(deps: ^[]Dependency) {
 		"tyr.lock",
 		lockfile,
 	); assert(err3 == nil, "Failed to create lockfile")
+	fmt.printfln("[tyr] Wrote lockfile...")
 }
