@@ -31,16 +31,26 @@ resolve :: proc(deps: []Dependency) {
 	deps := deps
 	pin_deps(&deps)
 	for dep in deps {
-		// Pull
 		cache_dep_path, _ := filepath.join({".tyr/cache/remote/", dep.name})
 		if !os.exists(cache_dep_path) {
 			fmt.printfln("[tyr] Fetching dep {}...", dep.name)
-			git_clone(dep.url, cache_dep_path)
+			git_clone(dep.url, cache_dep_path, dep.revision)
+		} else if dep.revision != "" && git_head_rev(cache_dep_path) != dep.revision {
+			fmt.printfln(
+				"[tyr] Updating dep {} to {}...",
+				dep.name,
+				dep.revision[:min(7, len(dep.revision))],
+			)
+			exec("git", "fetch", "--depth=1", "origin", dep.revision, dir = cache_dep_path)
+			exec("git", "checkout", "-q", "FETCH_HEAD", dir = cache_dep_path)
 		}
 
 		// Symlink to deps
 		cache_dep_path_subdir, _ := filepath.join({cache_dep_path, dep.subdir})
-		cache_dep_path_subdir_abs, _ := filepath.abs(cache_dep_path_subdir)
+		cache_dep_path_subdir_abs, _ := os.get_absolute_path(
+			cache_dep_path_subdir,
+			context.temp_allocator,
+		)
 		dep_path, _ := filepath.join({".tyr/deps/", dep.name})
 		if !os.exists(dep_path) do _ = os.symlink(cache_dep_path_subdir_abs, dep_path)
 	}

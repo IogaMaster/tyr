@@ -6,24 +6,32 @@ import "core:path/filepath"
 import "core:reflect"
 import "core:strings"
 
-git_clone :: proc(url: string, copy_to: string, submodules := false) {
+git_clone :: proc(url: string, copy_to: string, revision := "", submodules := false) {
 	if os.exists(copy_to) {
 		return
 	}
 
-	desc := os.Process_Desc {
-		command = {
+	if revision == "" {
+		exec(
 			"git",
 			"clone",
 			url,
 			copy_to,
 			"--depth=1",
 			"--recurse-submodules" if submodules else "--no-recurse-submodules",
-		},
+		)
+		return
 	}
-	state, _, stderr, err := os.process_exec(desc, context.temp_allocator)
-	fmt.assertf(err == nil, "Failed to spawn git: %v", err)
-	fmt.assertf(state.success, "Failed to clone (exit %d):\n%s", state.exit_code, string(stderr))
+
+	os.make_directory_all(copy_to)
+	exec("git", "init", "-q", dir = copy_to)
+	exec("git", "remote", "add", "origin", url, dir = copy_to)
+	exec("git", "fetch", "--depth=1", "origin", revision, dir = copy_to)
+	exec("git", "checkout", "-q", "FETCH_HEAD", dir = copy_to)
+
+	if submodules {
+		exec("git", "submodule", "update", "--init", "--recursive", "--depth=1", dir = copy_to)
+	}
 }
 
 git_get_ref :: proc(url: string, branch := "HEAD") -> string {
@@ -225,4 +233,14 @@ transform :: proc(
 is_excluded :: proc(path: string, exclude: []string) -> bool {
 	for ex in exclude do if strings.contains(path, ex) do return true
 	return false
+}
+
+@(private)
+git_head_rev :: proc(repo_dir: string) -> string {
+	state, stdout, _, err := os.process_exec(
+		{command = {"git", "rev-parse", "HEAD"}, working_dir = repo_dir},
+		context.temp_allocator,
+	)
+	if err != nil || !state.success do return ""
+	return strings.trim_space(string(stdout))
 }

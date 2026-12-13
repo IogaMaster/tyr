@@ -29,6 +29,7 @@ With tyr you can write build scripts in odin.
     - Simple to use
     - Configurable subdirs
     - Clean linking as a collection
+    - Uses a lockfile for pinned git dependencies
 - ⚙️ Simple Build System
     - 🏭 Provides utilies for `git`, `logging`, `build flags` and more!
     - 🌐 Builtin Run Task!
@@ -98,6 +99,17 @@ This will add tyr to the `shared` collection, allowing it to be used like any ot
 
 </details>
 
+#### Usage:
+
+Take a look at the examples to get a good idea of using it.
+
+##### Dependencies & `tyr.lock`
+
+`tyr.resolve(DEPS)` pins each dependency to a Git commit hash in `tyr.lock` and keeps `.tyr/cache/remote/` synced to those commits.
+
+- Update one dependency: delete its line from `tyr.lock` and run `./build`.
+- Update all dependencies: delete `tyr.lock` and run `./build`.
+- Pin a specific commit: replace the hash in `tyr.lock` and run `./build`.
 
 ## 🔨 TODO
 
