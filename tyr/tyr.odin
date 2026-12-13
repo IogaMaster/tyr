@@ -44,3 +44,12 @@ rebuild :: proc(src := #caller_location) {
 	state, _ := os.process_wait(p)
 	os.exit(state.exit_code)
 }
+
+clean :: proc(paths: ..string) {
+	targets := len(paths) > 0 ? paths : []string{".tyr/out"}
+	for p in targets {
+		if os.exists(p) {
+			_ = os.remove_all(p)
+		}
+	}
+}

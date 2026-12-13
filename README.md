@@ -115,12 +115,8 @@ Take a look at the examples to get a good idea of using it.
 
 There is still a lot to do:
 
-- [ ] Better CLI handling
-- [ ] C library compilation using `zig`
 - [ ] Bindings generation helpers (`odin-c-bindgen`)
 - [ ] Test runner
-- [ ] Incremental build helpers (`needs_rebuild` and caching)
-- [ ] Process and file utilities (`cmd`, async execution, `clean`, `watch`)
 
 ## ❤️ Contributing
 

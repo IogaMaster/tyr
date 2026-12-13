@@ -1,10 +1,12 @@
 package tyr
 
 import "core:fmt"
+import "core:hash"
 import "core:os"
 import "core:path/filepath"
 import "core:reflect"
 import "core:strings"
+import "core:time"
 
 git_clone :: proc(url: string, copy_to: string, revision := "", submodules := false) {
 	if os.exists(copy_to) {
@@ -157,6 +159,7 @@ copy :: proc(
 		}
 
 		dest, _ := os.join_path({dst_root, rel}, context.temp_allocator)
+		if !is_newer(info.fullpath, dest) do continue
 		dest_dir := filepath.dir(dest)
 
 		if err := os.make_directory_all(dest_dir); err != nil && err != .Exist {
@@ -211,6 +214,11 @@ transform :: proc(
 			{dst_root, strings.trim_suffix(rel, in_ext)},
 			context.temp_allocator,
 		)
+		stamp, _ := os.join_path(
+			{".tyr/cache/stamps", fmt.tprintf("%x.stamp", hash.fnv64a(transmute([]u8)out_stem))},
+			context.temp_allocator,
+		)
+		if !is_newer(info.fullpath, stamp) do continue
 		out_dir := filepath.dir(out_stem)
 
 		if err := os.make_directory_all(out_dir); err != nil && err != .Exist {
@@ -223,7 +231,11 @@ transform :: proc(
 			if fail_on_error do abort("Transform failed on '%s'", info.fullpath)
 			fmt.eprintfln("Transform failed on '%s'", info.fullpath)
 			ok = false
+			continue
 		}
+
+		_ = os.make_directory_all(".tyr/cache/stamps")
+		_ = os.write_entire_file(stamp, nil)
 	}
 
 	return ok
@@ -243,4 +255,28 @@ git_head_rev :: proc(repo_dir: string) -> string {
 	)
 	if err != nil || !state.success do return ""
 	return strings.trim_space(string(stdout))
+}
+
+
+@(private)
+latest_mtime :: proc(paths: []string) -> time.Time {
+	newest: time.Time
+	for root in paths {
+		walker := os.walker_create(root)
+		defer os.walker_destroy(&walker)
+		for info in os.walker_walk(&walker) {
+			if info.type != .Directory && time.diff(newest, info.modification_time) > 0 {
+				newest = info.modification_time
+			}
+		}
+	}
+	return newest
+}
+
+is_newer :: proc(src, dst: string) -> bool {
+	s, s_err := os.stat(src, context.temp_allocator)
+	if s_err != nil do return true
+	d, d_err := os.stat(dst, context.temp_allocator)
+	if d_err != nil do return true
+	return time.diff(d.modification_time, s.modification_time) > 0
 }
