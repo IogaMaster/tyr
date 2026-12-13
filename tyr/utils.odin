@@ -215,7 +215,7 @@ transform :: proc(
 			context.temp_allocator,
 		)
 		stamp, _ := os.join_path(
-			{".tyr/cache/stamps", fmt.tprintf("%x.stamp", hash.fnv64a(transmute([]u8)out_stem))},
+			{".tyr/cache/state", fmt.tprintf("%x.stamp", hash.fnv64a(transmute([]u8)out_stem))},
 			context.temp_allocator,
 		)
 		if !is_newer(info.fullpath, stamp) do continue
@@ -234,7 +234,7 @@ transform :: proc(
 			continue
 		}
 
-		_ = os.make_directory_all(".tyr/cache/stamps")
+		_ = os.make_directory_all(".tyr/cache/state")
 		_ = os.write_entire_file(stamp, nil)
 	}
 

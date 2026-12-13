@@ -46,7 +46,7 @@ rebuild :: proc(src := #caller_location) {
 }
 
 clean :: proc(paths: ..string) {
-	targets := len(paths) > 0 ? paths : []string{".tyr/out"}
+	targets := len(paths) > 0 ? paths : []string{".tyr/out", ".tyr/cache/state"}
 	for p in targets {
 		if os.exists(p) {
 			_ = os.remove_all(p)

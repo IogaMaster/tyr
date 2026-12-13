@@ -29,13 +29,12 @@ With tyr you can write build scripts in odin.
     - Simple to use
     - Configurable subdirs
     - Clean linking as a collection
-    - Uses a lockfile for pinned git dependencies
+    - Uses a lockfile for pinned dependencies
 - ⚙️ Simple Build System
-    - 🏭 Provides utilies for `git`, `logging`, `build flags` and more!
-    - 🌐 Builtin Run Task!
-<!-- - 📦 Allows -->
-<!--     - [mcman](https://github.com/ParadigmMC/mcman) -->
-<!--     - [playit](https://playit.gg/) -->
+    - 🏭 Write build scripts for Odin, in Odin!
+    - 🌐 Higher configurable, has enums and bitsets for all compiler options
+    - 🔄 Has `watch` functionality
+    - 🗑️ Incremental builds (won't rebuild unchanged files)
 
 #### Why?
 
@@ -43,6 +42,35 @@ I was using `zig` as a package manager and build system for odin. Which kind of 
 Also the package manager doesn't make working with non `zig` deps simple.
 
 So I built my own, inspired by `odpkg` and `nob.h`, as an all in one tool for building odin code.
+
+##### Why no transitive dependencies?
+
+
+[gingerBill wrote an article](https://www.gingerbill.org/article/2025/09/08/package-managers-are-evil/) about why package managers and build systems are a bad idea. However, programs sometimes need a few extra steps before compilation can begin (like resource packing or shader compilation for game engines). This usually means writing complicated scripts from the ground up with no language-specific features.
+
+His main point was about *package managers* specifically, and the blind trust developers place in other libraries. [He recommends vendoring](https://odin-lang.org/docs/faq/#how-do-i-manage-my-code-without-a-package-manager), which is a simple and reliable approach. As much as I respect those ideas, sometimes you just want to pull in a package and start programming.
+
+Thus `tyr` was written, with a couple of specific restrictions:
+- Don't run arbitrary build scripts.
+- Don't automatically pull in sub-dependencies.
+
+This forces users to explicitly list all sub-dependencies—which is less work than vendoring, while avoiding pulling in hundreds of hidden dependencies with no hope of auditing the code.
+
+When someone uses `tyr` in a library, they are expected to list any required sub-dependencies in their installation guide:
+```odin
+DEPS := []tyr.Dependency {
+	//...
+	tyr.make_github_dep("mylib", "foobar/mylib", subdir = "mylib"),
+	tyr.make_github_dep("subdep1", "safecode/subdep1"), // required by mylib
+	tyr.make_github_dep("subdep2", "otherguy/subdep2"), // required by mylib
+	tyr.make_github_dep("subdep3", "otherguysalt/subdep3"), // required by subdep2
+	//...
+}
+```
+
+This forces developers to see package bloat explicitly and think twice about whether adding another package is worth it. More importantly, it keeps all source code easy to inspect and audit yourself.
+
+I feel this aligns `tyr` with the Odin spirit while still making development easier. (The dependency management code is also a lot simpler, and I am lazy :p)
 
 ## 📦 Installation and Usage
 
