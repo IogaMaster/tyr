@@ -30,6 +30,30 @@ make_github_dep :: proc "contextless" (
 resolve :: proc(deps: []Dependency) {
 	deps := deps
 	pin_deps(&deps)
+
+	active_names := make(map[string]struct{}, len(deps), context.temp_allocator)
+	for dep in deps {
+		active_names[dep.name] = {}
+	}
+
+	deps_dir := ".tyr/deps"
+	if os.exists(deps_dir) {
+		if f, open_err := os.open(deps_dir); open_err == nil {
+			defer os.close(f)
+			if entries, read_err := os.read_dir(f, -1, context.temp_allocator); read_err == nil {
+				for entry in entries {
+					if entry.name not_in active_names {
+						stale_path, _ := filepath.join(
+							{deps_dir, entry.name},
+							context.temp_allocator,
+						)
+						_ = os.remove(stale_path)
+					}
+				}
+			}
+		}
+	}
+
 	for dep in deps {
 		cache_dep_path, _ := filepath.join({".tyr/cache/remote/", dep.name})
 		if !os.exists(cache_dep_path) {
@@ -61,6 +85,7 @@ resolve :: proc(deps: []Dependency) {
 pin_deps :: proc(deps: ^[]Dependency) {
 	ensure_file_exists("tyr.lock")
 	pinned_revisions := make(map[string]string, context.temp_allocator)
+	active_names := make(map[string]struct{}, len(deps^), context.temp_allocator)
 
 	data, err := os.read_entire_file("tyr.lock", context.temp_allocator)
 	if err == nil && len(data) > 0 {
@@ -68,18 +93,27 @@ pin_deps :: proc(deps: ^[]Dependency) {
 		assert(err == nil, "Failed to parse existing lockfile")
 	}
 
-	initial_len := len(pinned_revisions)
+	changed := false
 	for &dep in deps {
+		active_names[dep.name] = {}
 		if dep.name not_in pinned_revisions {
 			rev := dep.revision if dep.revision != "" else git_get_ref(dep.url)
 			pinned_revisions[dep.name] = rev
 			dep.revision = rev
+			changed = true
 		} else if dep.revision == "" {
 			dep.revision = pinned_revisions[dep.name]
 		}
 	}
 
-	if err == nil && len(data) > 0 && len(pinned_revisions) == initial_len {
+	for name in pinned_revisions {
+		if name not_in active_names {
+			delete_key(&pinned_revisions, name)
+			changed = true
+		}
+	}
+
+	if !changed {
 		return
 	}
 
