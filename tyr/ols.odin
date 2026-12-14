@@ -27,5 +27,5 @@ _sync_ols :: proc(collections: map[string]string) {
 	for k, v in merged do append(&cols, json.Object{"name" = k, "path" = v})
 	root["collections"] = cols
 
-	if out, err := json.marshal(root, {pretty = true}, ta); err == nil do _ = os.write_entire_file("ols.json", out)
+	if out, err := json.marshal(root, {pretty = true, sort_maps_by_key = true}, ta); err == nil do _ = os.write_entire_file("ols.json", out)
 }

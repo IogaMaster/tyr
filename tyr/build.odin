@@ -33,6 +33,23 @@ build :: proc(config: Build_Config, sync_ols := true, show_commands := false) ->
 
 	if config.microarch != .Default {
 		microarch := enum_string(config.microarch)
+		hyphen_prefixes := []string {
+			"x86_64",
+			"athlon_",
+			"core_avx",
+			"corei7_",
+			"k6_",
+			"k8_",
+			"opteron_",
+			"winchip_",
+			"c3_",
+		}
+		for prefix in hyphen_prefixes {
+			if strings.has_prefix(microarch, prefix) {
+				microarch, _ = strings.replace_all(microarch, "_", "-")
+				break
+			}
+		}
 		append(&options, strings.concatenate({"-microarch:", microarch}))
 	}
 

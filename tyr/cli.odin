@@ -30,6 +30,15 @@ get_flag :: proc(name: string) -> bool {
 	return false
 }
 
+get_switch :: proc(name: string) -> bool {
+	exact := fmt.tprintf("-%s", name)
+	for arg in os.args[1:] {
+		if arg == "--" do break
+		if arg == exact do return true
+	}
+	return false
+}
+
 get_positional :: proc(index := 0) -> (value: string, has: bool) {
 	count := 0
 	for arg, i in os.args[1:] {
