@@ -3,6 +3,7 @@ package tyr
 
 import "core:encoding/json"
 import "core:os"
+import "core:slice"
 
 @(private)
 _sync_ols :: proc(collections: map[string]string) {
@@ -23,8 +24,14 @@ _sync_ols :: proc(collections: map[string]string) {
 	merged["deps"] = ".tyr/deps"
 	for k, v in collections do merged[k] = v
 
-	cols := make(json.Array, 0, len(merged), ta)
-	for k, v in merged do append(&cols, json.Object{"name" = k, "path" = v})
+	keys := make([dynamic]string, 0, len(merged), ta)
+	for k in merged do append(&keys, k)
+	slice.sort(keys[:])
+
+	cols := make(json.Array, 0, len(keys), ta)
+	for k in keys {
+		append(&cols, json.Object{"name" = k, "path" = merged[k]})
+	}
 	root["collections"] = cols
 
 	if out, err := json.marshal(root, {pretty = true, sort_maps_by_key = true}, ta); err == nil do _ = os.write_entire_file("ols.json", out)
