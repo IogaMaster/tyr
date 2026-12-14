@@ -32,7 +32,7 @@ With tyr you can write build scripts in odin.
     - Uses a lockfile for pinned dependencies
 - ⚙️ Simple Build System
     - 🏭 Write build scripts for Odin, in Odin!
-    - 🌐 Higher configurable, has enums and bitsets for all compiler options
+    - 🌐 Highly configurable, has enums and bitsets for all compiler options
     - 🔄 Has `watch` functionality
     - 🗑️ Incremental builds (won't rebuild unchanged files)
 
