@@ -22,10 +22,10 @@
         in
         pkgs.runCommand "odin-root-with-tyr" { } ''
           mkdir -p $out/shared
-          ln -s ${odinShare}/{base,core,vendor} $out/
+          cp -r ${odinShare}/{base,core,vendor} $out/
           ln -s ${self}/tyr $out/shared/tyr
 
-          # Fail build immediately if any symlink is broken
+          # Fail build immediately if any directory or symlink is missing
           test -d $out/base
           test -d $out/core
           test -d $out/vendor
