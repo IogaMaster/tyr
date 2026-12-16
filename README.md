@@ -131,6 +131,10 @@ This will add tyr to the `shared` collection, allowing it to be used like any ot
 
 Take a look at the examples to get a good idea of using it.
 
+My bindings packages with a `build.odin` written with `tyr`:
+ - [mpack-odin](https://github.com/iogamaster/mpack-odin)
+ - [ckdl-odin](https://github.com/iogamaster/ckdl-odin)
+
 ##### Dependencies & `tyr.lock`
 
 `tyr.resolve(DEPS)` pins each dependency to a Git commit hash in `tyr.lock` and keeps `.tyr/cache/remote/` synced to those commits.
@@ -139,12 +143,11 @@ Take a look at the examples to get a good idea of using it.
 - Update all dependencies: delete `tyr.lock` and run `./build`.
 - Pin a specific commit: replace the hash in `tyr.lock` and run `./build`.
 
-## 🔨 TODO
-
-There is still a lot to do:
-
-- [ ] Bindings generation helpers (`odin-c-bindgen`)
-- [ ] Test runner
+<!-- ## 🔨 TODO -->
+<!---->
+<!-- There is still a lot to do: -->
+<!---->
+<!-- - [ ] Test runner -->
 
 ## ❤️ Contributing
 
