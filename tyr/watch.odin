@@ -6,7 +6,24 @@ import "core:os"
 import "core:thread"
 import "core:time"
 
-watch :: proc(paths: []string, fn: proc(), interval := 250 * time.Millisecond) {
+@(private)
+in_watch: bool
+@(private)
+watch_fail_on_error: bool
+
+watch :: proc(
+	paths: []string,
+	fn: proc(),
+	interval := 250 * time.Millisecond,
+	fail_on_error := false,
+) {
+	in_watch = true
+	watch_fail_on_error = fail_on_error
+	defer {
+		in_watch = false
+		watch_fail_on_error = false
+	}
+
 	last: time.Time
 	current_thread: ^thread.Thread
 
@@ -30,6 +47,7 @@ watch :: proc(paths: []string, fn: proc(), interval := 250 * time.Millisecond) {
 			free_all(context.temp_allocator)
 			current_thread = thread.create_and_start(fn)
 		}
+
 		time.sleep(interval)
 	}
 }
