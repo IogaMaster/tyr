@@ -52,6 +52,13 @@ get_positional :: proc(index := 0) -> (value: string, has: bool) {
 	return "", false
 }
 
+get_passthrough :: proc() -> []string {
+	for arg, i in os.args[1:] {
+		if arg == "--" do return os.args[i + 2:]
+	}
+	return nil
+}
+
 @(private)
 parse_value :: proc(raw: string) -> any {
 	if raw == "true" do return new_clone(true, context.temp_allocator)^
